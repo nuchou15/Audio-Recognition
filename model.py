@@ -10,11 +10,11 @@ from pydub import AudioSegment
 # Peaks are listed by frame and then from low band to high
 FS = 15625
 N = 1024 # FFT Size N
-HOP = 512 # frame advances by this many samples
-BANDS = [(8, 20), (20, 40), (40, 80), (80, 160), (160, 360)]  # FFT bins / frequency regions [lo, hi)
-FLOOR = 1e-6 # (tune with our mic) prevent weak signals or background noises from being counted as peaks (FPGA: A minimum threshold comparator)
+INCREMENT = 512 # frame advances by this many samples
+FREQ_BINS = [(8, 20), (20, 40), (40, 80), (80, 160), (160, 360)]  # FFT bins / frequency regions [lo, hi)
+CUTOFF = 1e-6 # (tune with our mic) prevent weak signals or background noises from being counted as peaks (FPGA: A minimum threshold comparator)
 RATIO = 20 # determine how strong a peak must be relative to the average frame power. (FPGA: A multiplier and comparator)
-FAN_OUT = 3 # max number of fingerprint pairings generated from one peak (FPGA: A pairing counter and control logic)
+MAX_GEN = 3 # max number of fingerprint pairings generated from one peak (FPGA: A pairing counter and control logic)
 MAX_GAP = 63 # max time separation btwn two peaks being paired (FPGA: A six-bit frame-gap counter/comparator.)
 
 BASE = Path(__file__).parent
@@ -28,7 +28,7 @@ def load_samples(path):
     return np.array(audio.get_array_of_samples()) / BIT_WIDTH
 
 def frames(samples):
-    for start in range(0, len(samples) - N + 1, HOP):
+    for start in range(0, len(samples) - N + 1, INCREMENT):
         yield samples [start:start + N]
 
 def fft(x):
@@ -65,11 +65,11 @@ def frame_peaks(spectrum):
     # np.abs(spectrum) gets the mag. of each FFT value
     power = np.abs(spectrum[:N // 2]) ** 2
     # calculate the threshold that a frequency must exceed to be considered a significant peak
-    # floor: min allowed threshold, ratio*power.mean is avg. thredhold power
-    threshold = max(FLOOR, RATIO * power.mean())
+    # cutoff: min allowed threshold, ratio*power.mean is avg. thredhold power
+    threshold = max(CUTOFF, RATIO * power.mean())
     peaks = []
     # frequency ranges
-    for lo, hi in BANDS:
+    for lo, hi in FREQ_BINS:
         # Find the frequency bin with the highest power inside the current frequency band
         k = lo + int(np.argmax(power[lo:hi]))
         if power[k] > threshold:
@@ -93,7 +93,7 @@ def make_hashes(peaks):
         paired = 0
         for t2, f2 in peaks[i + 1:]:
             gap = t2 - t1
-            if gap > MAX_GAP or paired == FAN_OUT:
+            if gap > MAX_GAP or paired == MAX_GEN:
                 break
             if gap > 0:
                 yield (f1 << 15) | (f2 << 6) | gap, t1
