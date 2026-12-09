@@ -1,5 +1,3 @@
-
-
 module i2s_receiver #(
     parameter WORD_WIDTH = 24
 )(
@@ -24,23 +22,13 @@ module i2s_receiver #(
     logic synchronized;
     logic capturing;
 
-    initial begin
-        temp_reg = '0;
-        left_reg = '0;
-        right_reg = '0;
-        counter = '0;
-        w_c = 1'b0;
-        previous_WS = WS;
-        word_WS = WS;
-    end
-
     always_ff @(posedge SCK or negedge reset_n) begin
         if (!reset_n) begin
             temp_reg <= '0;
             counter <= '0;
+            left_reg <= '0;
+            right_reg <= '0;
 
-            data_left <= '0;
-            data_right <= '0;
             data_valid <= 1'b0;
             w_c <= 1'b0;
 
