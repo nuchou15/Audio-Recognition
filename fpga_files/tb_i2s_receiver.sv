@@ -1,4 +1,4 @@
-
+`include "i2s_receiver.sv"
 `timescale 1ns/1ps
 
 module tb_i2s_receiver;
@@ -26,10 +26,10 @@ module tb_i2s_receiver;
         .data_valid(data_valid)
     );
 
-    // clock around 12 MHz
+    // clock 3.2 MHz for the microphone
     initial begin
         SCK = 1'b0;
-        forever #41 SCK = ~SCK;
+        forever #166.5 SCK = ~SCK;
     end
 
     // send one complete I2S channel slot
@@ -114,9 +114,13 @@ module tb_i2s_receiver;
         // send left and right channel samples
         send_channel(1'b0, 24'hA1B2C3);
         send_channel(1'b1, 24'h5A6B7C);
-
         $display("All tests completed!");
         $finish;
+    end
+
+    initial begin
+        $dumpfile("i2s_receiver.vcd");
+        $dumpvars(0, tb_i2s_receiver);
     end
 
 endmodule
