@@ -1,6 +1,6 @@
 
 module uart #(
-    parameter CLKS_PER_BIT = 104, // 12 MHz/115200 baud = 104
+    parameter CLKS_PER_BIT = 26, // 12 MHz/460800 baud = 26
     parameter DATA_BITS = 8
 ) (
     input logic clk,
@@ -33,7 +33,7 @@ module uart #(
 
                 if (start) begin
                     buffer <= data;
-                    start <= START;
+                    state <= START;
                 end
             end
 
@@ -57,10 +57,10 @@ module uart #(
                 if (clk_counter < CLKS_PER_BIT - 1)
                     clk_counter <= clk_counter + 1;
                 else begin
+                    clk_counter <= 0;
                     if (bit_idx < DATA_BITS - 1)
                         bit_idx <= bit_idx + 1;
                     else
-                        bit_idx <= 0;
                         state <= STOP;
                 end
             end

@@ -1,5 +1,5 @@
 module i2s_clk #(
-    parameter HALF_DIV = 2 // half of SCK's period, (12 MHz/2)/2 = 3 MHz
+    parameter HALF_DIV = 6 // half of SCK's period, (12 MHz/2)/2 = 3 MHz
 )(
     input logic clk,
     input logic reset_n,

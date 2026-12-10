@@ -1,23 +1,23 @@
 module top (
-    input  logic       clk,
-    input  logic       mic_sd, // 12 MHz oscillator
+    input  logic       clk, // 12 MHz oscillator
+    input  logic       mic_sd,
     output logic       mic_sck,
     output logic       mic_ws,
     output logic       tx
 );
-    // ---------------- power-on reset ----------------
+    // hold reset for 15 clock cycles
     logic [3:0] por_cnt = 4'd0;        // initialized by the FPGA bitstream
     logic       reset_n;
     always_ff @(posedge clk)
         if (!(&por_cnt))
             por_cnt <= por_cnt + 4'd1;
 
-    assign reset_n = &por_cnt;
+    assign reset_n = &por_cnt; // reduction and, only true when 1111
 
     // generate SCK and WS
     logic SCK;
     logic WS;
-    i2s_clkgen #(.HALF_DIV(2)) clkgen (
+    i2s_clkgen #(.HALF_DIV(6)) clkgen (
         .clk(clk),
         .reset_n(reset_n),
         .SCK(SCK),
@@ -54,49 +54,90 @@ module top (
     // it's a rising edge
     assign valid_rise = valid_sync[1] & ~valid_sync[2];
 
-    // uart likes 8 bits of data, so send 3 bytes, LSB first
-    logic [23:0] sample = 24'd0;
-    logic [1:0] byte_idx = 2'd0;
-    logic sending = 1'b0;
+    // uart likes 8 bits of data, so send 2 bytes, LSB first
+    // framing for packet to be sent to python model through serial
+
+    localparam int BLOCK = 512;
+
+    localparam logic [2:0] IDLE = 3'd0;
+    localparam logic [2:0] H0 = 3'd1;
+    localparam logic [2:0] H1 = 3'd2;
+    localparam logic [2:0] SEQ = 3'd3;
+    localparam logic [2:0] B0 = 3'd4;
+    localparam logic [2:0] B1 = 3'd5;
+
+    logic [2:0] tx_state = IDLE;
+    logic [23:0] pending = 24'd0;
+    logic pending_valid = 1'b0;
+    logic [23:0] cur = 24'd0;
+    logic [8:0] n_samp = 9'd0;
+    logic [7:0] seq = 8'd0;
+    logic overrun = 1'b0;
+
     logic uart_start = 1'b0;
     logic [7:0] uart_data;
     logic uart_done;
 
     always_comb begin
-        case (byte_idx)
-            2'd0: uart_data = sample[7:0];
-            2'd1: uart_data = sample[15:8];
-            default: uart_data = sample[23:16];
+        case (tx_state)
+            H0: uart_data = 8'hAA;
+            H1: uart_data = 8'h55;
+            SEQ: uart_data = seq;
+            B0: uart_data = cur[15:8];
+            default: uart_data = cur[23:16];
         endcase
     end
 
     always_ff @(posedge clk) begin
         uart_start <= 1'b0;
 
-        if (!sending) begin
+        case (tx_state)
+            IDLE: if (pending_valid) begin
+                cur <= pending;
+                pending_valid <= 1'b0;
+                uart_start <= 1'b1;
+                tx_state <= (n_samp == 0) ? H0 : B0;
+            end
 
-            // idle
-            if (valid_rise) begin
-                sample <= data_left;
-                byte_idx <= 2'd0;
-                sending <= 1'b1;
+            H0: if (uart_done) begin
+                tx_state <= H1;
                 uart_start <= 1'b1;
             end
-        end
 
-        else if (uart_done) begin
-            // uart_done means one BYTE complete
-            if (byte_idx == 2'd2)
-                sending <= 1'b0;
-            else begin
-                byte_idx <= byte_idx + 2'd1;
+            H1: if (uart_done) begin
+                tx_state <= SEQ;
                 uart_start <= 1'b1;
             end
+
+            SEQ: if (uart_done) begin
+                tx_state <= B0;
+                uart_start <= 1'b1;
+                seq <= seq + 8'd1;
+            end
+
+            B0: if (uart_done) begin
+                tx_state <= B1;
+                uart_start <= 1'b1;
+            end
+
+            B1: if (uart_done) begin
+                tx_state <= IDLE;
+                n_samp <= (n_samp == BLOCK - 1) ? 9'd0 : n_samp + 9'd1;
+            end
+
+            default: tx_state <= IDLE;
+        endcase
+
+        if (valid_rise) begin
+            pending <= data_left;
+            pending_valid <= 1'b1;
+            if (pending_valid)
+                overrun <= 1'b1;
         end
     end
 
 
-    uart #(.CLKS_PER_BIT(104), .DATA_BITS(8)) uart_tx (
+    uart #(.CLKS_PER_BIT(26), .DATA_BITS(8)) uart_tx (
         .clk(clk),
         .start(uart_start),
         .data(uart_data),
