@@ -1,9 +1,13 @@
+`include "i2s_receiver.sv"
+`include "uart.sv"
+`include "i2s_clk.sv"
+
 module top (
     input  logic       clk, // 12 MHz oscillator
-    input  logic       mic_sd,
-    output logic       mic_sck,
-    output logic       mic_ws,
-    output logic       tx
+    input wire       _8a, // mic_sd
+    output wire       _2a, // mic_sck
+    output wire        _5a, // mic_ws
+    output wire        _48b // tx
 );
     // hold reset for 15 clock cycles
     logic [3:0] por_cnt = 4'd0;        // initialized by the FPGA bitstream
@@ -17,14 +21,14 @@ module top (
     // generate SCK and WS
     logic SCK;
     logic WS;
-    i2s_clkgen #(.HALF_DIV(6)) clkgen (
+    i2s_clk #(.HALF_DIV(6)) clkgen (
         .clk(clk),
         .reset_n(reset_n),
         .SCK(SCK),
         .WS(WS));
 
-    assign mic_sck = SCK;
-    assign mic_ws  = WS;
+    assign _2a = SCK;
+    assign _5a  = WS;
 
     // apply generated SCK and WS to i2s receiver
     logic [23:0] data_left;
@@ -34,7 +38,7 @@ module top (
     i2s_receiver #(.WORD_WIDTH(24)) i2s_rx (
         .SCK(SCK),
         .WS(WS),
-        .SD(mic_sd),
+        .SD(_8a),
         .reset_n(reset_n),
         .data_left(data_left),
         .data_right(data_right),
@@ -58,7 +62,7 @@ module top (
     // framing for packet to be sent to python model through serial
 
     localparam int BLOCK = 512;
-
+    
     localparam logic [2:0] IDLE = 3'd0;
     localparam logic [2:0] H0 = 3'd1;
     localparam logic [2:0] H1 = 3'd2;
@@ -141,7 +145,7 @@ module top (
         .clk(clk),
         .start(uart_start),
         .data(uart_data),
-        .tx_line(tx),
+        .tx_line(_48b),
         .done(uart_done)
     );
 
