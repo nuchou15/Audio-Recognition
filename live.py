@@ -33,7 +33,7 @@ def main():
 
     raw = np.concatenate(chunks)
     np.save("capture.npy", raw)   # save recording for future data
-    samples = model.samples_from_int16(raw)
+    samples = model.samples_from_int1(raw)
 
     db = sqlite3.connect(matcher.BASE / "songs.db")
     ranked, total = matcher.rank_songs(samples, db)

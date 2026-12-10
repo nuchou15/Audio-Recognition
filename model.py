@@ -18,6 +18,12 @@ MAX_GEN = 2 # max number of fingerprint pairings generated from one peak (FPGA: 
 MAX_GAP = 63 # max time separation btwn two peaks being paired (FPGA: A six-bit frame-gap counter/comparator.)
 
 BASE = Path(__file__).parent
+
+def resolve(path):
+    """Map a stored path (even a Windows one) to the songs/ folder next to this file."""
+    name = str(path).replace("\\", "/").split("/")[-1]
+    return BASE / "songs" / name
+
 HANN = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(N) / N) # calculating Hann window
 
 BIT_WIDTH = 32768.0
@@ -29,7 +35,7 @@ def load_samples(path):
 
 def samples_from_int16(x):
     x = np.asarray(x, dtype=np.float64)
-    return (x - x.mean()) / BIT_WIDTH    
+    return (x - x.mean()) / BIT_WIDTH    #remove mic dc offset
 
 def frames(samples):
     for start in range(0, len(samples) - N + 1, INCREMENT):
@@ -116,7 +122,7 @@ def build_database():
             hash INTEGER, song_id INTEGER, time_offset INTEGER)""")
         for song_id, title, path in songs:
             rows = [(h, song_id, t)
-                    for h, t in make_hashes(find_peaks(load_samples(path)))]
+                    for h, t in make_hashes(find_peaks(load_samples(resolve(path))))]
             db.executemany("INSERT INTO model_hashes VALUES (?, ?, ?)", rows)
             print(f"{title}: {len(rows)} hashes")
         db.execute("CREATE INDEX idx_model_hash ON model_hashes(hash)")
