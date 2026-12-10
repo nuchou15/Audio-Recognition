@@ -34,14 +34,14 @@ def main():
     np.save("capture.npy", raw)   # save recording for future data
     samples = model.samples_from_int16(raw)
 
-    db = sqlite3.connect(match.BASE / "songs.db")
-    ranked, total = match.rank_songs(samples, db)
+    db = sqlite3.connect(matcher.BASE / "songs.db")
+    ranked, total = matcher.rank_songs(samples, db)
 
     if not ranked:
         print("No hashes matched anything")
         return
     for song_id, n, off in ranked[:3]:
-        print(f"  {match.title_of(db, song_id)}: {n} aligned hashes "
+        print(f"  {matcher.title_of(db, song_id)}: {n} aligned hashes "
               f"({100 * n / total:.1f}% of clip), "
               f"offset {off * model.INCREMENT / model.FS:.1f} s")
 
