@@ -2,8 +2,8 @@ import serial, numpy as np, time
 import model, matcher
 import sqlite3
 
-PORT_NAME = ""
-BAUD = 460800
+PORT_NAME = "/dev/ttyUSB0"
+BAUD = 921600
 BLOCK = 512
 LISTEN_SECONDS = 10
 
@@ -17,6 +17,7 @@ def read_packet(ser):
 
 def main(): 
     ser = serial.Serial(PORT_NAME, BAUD, timeout = 1)
+    time.sleep(2)
     ser.reset_input_buffer()
 
     chunks, last, start = [], None, time.time()

@@ -70,12 +70,14 @@ module i2s_receiver #(
 
                     // rememeber to also consider the current bit
                     if (word_WS) right_reg <= (temp_reg << 1) | SD;
-                    else left_reg <= (temp_reg << 1) | SD;
+                    else begin
+                        left_reg <= (temp_reg << 1) | SD;
+                        data_valid <= 1'b1;
+                    end
 
                     counter <= '0;
                     capturing <= 1'b0;
                     w_c <= 1'b1;
-                    data_valid <= 1'b1;
                 end
                 else begin
                     counter <= counter + 1'b1;

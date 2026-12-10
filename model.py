@@ -27,6 +27,10 @@ def load_samples(path):
     audio = audio.set_channels(1).set_frame_rate(FS).set_sample_width(2)
     return np.array(audio.get_array_of_samples()) / BIT_WIDTH
 
+def samples_from_int16(x):
+    x = np.asarray(x, dtype=np.float64)
+    return (x - x.mean()) / BIT_WIDTH    
+
 def frames(samples):
     for start in range(0, len(samples) - N + 1, INCREMENT):
         yield samples [start:start + N]
