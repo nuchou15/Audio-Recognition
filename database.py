@@ -37,7 +37,7 @@ def get_file_data(path):
     tags = {k.lower(): v for k, v in mediainfo(str(path)).get("TAG", {}).items()} # if we do have tags/media info.. i might nuke this because I highly doubt we will.
     artist, sep, title = path.stem.partition(" - ")
     if not sep: 
-        artist, title = "Unkown Artist or Name", path.sem
+        artist, title = "Unkown Artist or Name", path.stem
     return tags.get("title") or title, tags.get("artist") or artist # choose whichever info to use
 
 def register_songs(song_folder, db_path = "songs.db"):
