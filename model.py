@@ -13,8 +13,8 @@ N = 1024 # FFT Size N
 INCREMENT = 512 # frame advances by this many samples
 FREQ_BINS = [(8, 20), (20, 40), (40, 80), (80, 160), (160, 360)]  # FFT bins / frequency regions [lo, hi)
 CUTOFF = 1e-6 # (tune with our mic) prevent weak signals or background noises from being counted as peaks (FPGA: A minimum threshold comparator)
-RATIO = 20 # determine how strong a peak must be relative to the average frame power. (FPGA: A multiplier and comparator)
-MAX_GEN = 3 # max number of fingerprint pairings generated from one peak (FPGA: A pairing counter and control logic)
+RATIO = 18 # determine how strong a peak must be relative to the average frame power. (FPGA: A multiplier and comparator)
+MAX_GEN = 2 # max number of fingerprint pairings generated from one peak (FPGA: A pairing counter and control logic)
 MAX_GAP = 63 # max time separation btwn two peaks being paired (FPGA: A six-bit frame-gap counter/comparator.)
 
 BASE = Path(__file__).parent
@@ -24,7 +24,7 @@ BIT_WIDTH = 32768.0
 
 def load_samples(path):
     audio = AudioSegment.from_file(path)
-    audio.set_channels(1).set_frame_rate(FS).set_sample_width(2)
+    audio = audio.set_channels(1).set_frame_rate(FS).set_sample_width(2)
     return np.array(audio.get_array_of_samples()) / BIT_WIDTH
 
 def frames(samples):
