@@ -1,5 +1,5 @@
 import serial, numpy as np, time
-import model, match
+import model, matcher
 import sqlite3
 
 PORT_NAME = ""
