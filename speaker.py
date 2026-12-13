@@ -4,7 +4,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
 
-FN, ZETA = 150.0, 0.7
+FN, ZETA = 800.0, 0.7
 WN = 2 * np.pi * FN
 HARMONICS = [(404, 1.0), (880, 0.5), (1320,0.25)] # example notes
 
