@@ -6,7 +6,7 @@ from scipy.integrate import solve_ivp
 
 FN, ZETA = 800.0, 0.7
 WN = 2 * np.pi * FN
-HARMONICS = [(404, 1.0), (880, 0.5), (1320,0.25)] # example notes
+HARMONICS = [(440, 1.0), (880, 0.5), (1320,0.25)] # example notes
 
 def H(f):
     w = 2 * np.pi * f
@@ -32,7 +32,7 @@ a.plot(eig.real, eig.imag, "x", ms=10); a.axhline(0, color="gray", lw=0.5); a.ax
 a.set_xlim(-1.5 * WN, 0.3 * WN); a.set_xlabel("Real (1/s)"); a.set_ylabel("Imaginary (rad/s)")
 a.set_title("Eigenvalues of A")
 b.plot(t * 1000, num, label="numerical"); b.plot(t * 1000, steady, "k--", label="Fourier series steady state")
-b.set_xlabel("Time (ms)"); b.set_ylabel("Cone displacement")
+b.set_xlabel("Time (ms)"); b.set_ylabel("Cone displacement (m)")
 b.legend()
 f = np.logspace(1.3, 4, 500); w = 2 * np.pi * f
 c.semilogx(f, 20*np.log10(np.abs(H(f)) * WN**2), label="displacement")
